@@ -1,0 +1,10 @@
+numpy==1.26.4
+scipy==1.12.0
+rdkit==2023.9.6
+scikit-learn==1.4.2
+joblib==1.5.3
+threadpoolctl==3.6.0
+torch==2.2.2
+
+biopython==1.83
+fair-esm==2.0.0

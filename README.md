@@ -1,10 +1,15 @@
 # SOMatic
 
-SOMatic is an atom-level site-of-metabolism ranking framework. It combines a frozen 768-dimensional Uni-Mol2-84M atom representation with six local Gasteiger charge descriptors and six missing-value indicators, then fits a weighted ExtraTrees classifier.
+SOMatic ranks sites of metabolism and compares the site preferences of cytochrome P450 isoforms.
+
+- [CYP models and five-fold workflow](cyp/README.md) include GraftJoint, IsoPanel for known isoforms, and ScaleHalf for one- and two-enzyme holdouts.
+- [Family-level ranking](#family-level-ranking) uses a single model for each enzyme family.
+
+The family-level model combines a frozen 768-dimensional Uni-Mol2-84M atom representation with six local Gasteiger charge descriptors and six missing-value indicators, then fits a weighted ExtraTrees classifier.
 
 This repository intentionally contains only the model framework and a traceable description of the data sources. Manuscript files, figures, private curated records, trained checkpoints, benchmark predictions, and external baseline code are not included.
 
-## Model
+## Family-level ranking
 
 - frozen Uni-Mol2-84M atom representation: 768 dimensions;
 - charge context: atomic charge, attached-hydrogen charge, and sum/mean charge at one and exactly two graph hops;
@@ -14,7 +19,7 @@ This repository intentionally contains only the model framework and a traceable 
 - fitting weight: equal total weight per molecular entity, divided equally over its records and candidate atoms;
 - separate model per enzyme family; CYP subtype is not an input.
 
-## Install
+## Install the family-level ranker
 
 ```bash
 conda env create -f environment.yml
@@ -55,8 +60,8 @@ The test uses synthetic frozen atom embeddings and does not download data or mod
 
 ## Data
 
-See [DATA_SOURCES.md](DATA_SOURCES.md) for source publications, identifiers, access routes, and redistribution boundaries. Reproducing published numerical results additionally requires the corrected, versioned record table and split manifest described there; those source-derived data are not silently replaced with synthetic or reformatted labels.
+See [DATA_SOURCES.md](DATA_SOURCES.md) for source publications, identifiers, access routes, and redistribution boundaries. Historical family-level cohorts require their original record manifests. The separate nine-CYP workflow builds its splits from a pinned public source.
 
 ## Scope
 
-Unreported candidate atoms are proxy-zero training targets, not experimentally verified negatives. The public framework reproduces the declared feature construction, weighting, and estimator configuration; it does not claim that unavailable historical molecular coordinates can be regenerated exactly.
+Unreported candidate atoms are proxy-zero training targets, not experimentally verified negatives. The public framework reproduces the declared feature construction, weighting, and estimator configuration. The unavailable historical molecular coordinates cannot be regenerated exactly.
