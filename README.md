@@ -1,6 +1,6 @@
 # SOMatic
 
-**Using rank-preserving pairwise learning to infer site selectivity in drug metabolism with SOMatic**
+**Rank-preserving pairwise learning of enzyme-specific regioselectivity in drug metabolism with SOMatic**
 
 SOMatic ranks candidate sites of drug metabolism. We fitted separate models for cytochrome P450 enzymes (CYP), UDP-glucuronosyltransferases (UGT), flavin-containing monooxygenases (FMO) and aldehyde oxidase 1 (AOX1). The CYP model ranks all heavy atoms. For UGT, FMO and AOX1 we evaluated retrieval among the candidate sites supplied by the data source. These lists may reflect product information, which limits comparisons across families.
 
