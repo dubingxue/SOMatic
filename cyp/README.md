@@ -49,3 +49,30 @@ The last option redistributes training weight among non-CYP3A4 pairs. Both modes
 Each command writes a local CSV to results/. Rows identify the split, hashed substrate and scaffold, method, held enzyme set, annotation tier, number of comparisons, accuracy and logistic loss. No records are uploaded. Within each substrate, the scorer averages over exclusive site pairs and then over eligible enzyme pairs. Ties receive half credit. Known and dual holdouts give equal weight to substrates, single holdouts give equal weight to target enzymes. In a single holdout accuracy uses projected scores and loss uses the raw margin. The all tier takes the union before computing exclusivity, so some primary comparisons disappear.
 
 Regenerating conformers or using other numerical libraries can change individual outputs. These commands cover the public nine-CYP models. They do not reconstruct the separately curated historical cohorts or external benchmark services.
+
+## Steroid templates and sequence residuals
+
+The optional [steroid module](steroid.py) scores alternative sites on one substrate. It is separate from the nine-CYP training loop. It accepts your atom classes, per-enzyme sequence scores and the local structures described in [data sources](../DATA_SOURCES.md#structural-templates). No docking or model fitting takes place in this module.
+
+Run the offline checks from this directory in the fitting environment.
+
+    fit-env/bin/python -m unittest -v test_cyp test_steroid
+
+The example below takes an RDKit heavy-atom molecule in feature order, consecutive zero-based atom-class IDs and an ordered list of enzymes. Each column corresponds to one atom class. The one-dimensional shared vector is the centred log class mass per atom, with 0.001 added to the mass before taking the log. The centred sequence matrix contains the mean of the scale-matched local and pocket estimates. The scale is the root mean square of the training CYP interaction scores after centring over training CYPs at each atom class. Supply this scale and the fitted scores from the same substrate and fold.
+
+~~~python
+from pathlib import Path
+import steroid
+
+def paired_scores(mol, classes, enzymes, shared, sequence, scale, pdb_dir):
+    profiles = {p: steroid.distances(Path(pdb_dir) / (p + ".pdb"), p)
+                for p in steroid.LIGAND}
+    g = steroid.geometry(mol, classes, enzymes, profiles, scale)
+    scores, residual = steroid.fuse(shared, g, sequence)
+    return scores, residual
+~~~
+
+For candidate classes i and j and enzyme rows 0 and 1 the margin is
+(S[0,i] − S[0,j]) − (S[1,i] − S[1,j]). A positive margin assigns i to row 0 and j to row 1. Exchanging the enzymes or sites reverses its sign. The shared vector cancels. The residual removes the component of each sequence row parallel to its geometry row. A squared geometry norm at or below 1e−12 leaves the sequence row unchanged. A missing template, an unmappable skeleton or a constant distance-derived score gives zero geometry. The expanded template set includes the CYP11B1 proxy. The earlier score uses the original templates plus the full sequence term without projection.
+
+The historical analysis used its own frozen external sequence fits and exclusions. These routines reproduce the structural scoring step given those inputs. They do not infer the original site labels or recover the historical fits.

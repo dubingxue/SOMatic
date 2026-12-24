@@ -1,9 +1,12 @@
 # SOMatic
 
+**Assigning sites of metabolism to cytochrome P450 enzymes with paired atom scores**
+
 SOMatic ranks sites of metabolism and compares the site preferences of cytochrome P450 isoforms.
 
 - [CYP models and five-fold workflow](cyp/README.md) include GraftJoint, IsoPanel for known isoforms, and ScaleHalf for one- and two-enzyme holdouts.
 - [Family-level ranking](#family-level-ranking) uses a single model for each enzyme family.
+- [Steroid templates and sequence residuals](cyp/README.md#steroid-templates-and-sequence-residuals) extend paired assignment to mapped steroid carbons.
 
 The family-level model combines a frozen 768-dimensional Uni-Mol2-84M atom representation with six local Gasteiger charge descriptors and six missing-value indicators, then fits a weighted ExtraTrees classifier.
 

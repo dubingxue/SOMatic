@@ -41,3 +41,23 @@ All heavy atoms are candidates for CYP. For UGT, FMO, and AOX1, candidate sets f
 ## Historical reproduction boundary
 
 The public code fixes the model definition, seeds, weighting, feature dimensions, and software environment. Exact reproduction of historical scores additionally depends on the corrected record/split manifest and the frozen Uni-Mol2 feature cache. Historical coordinates and fallback flags were unavailable for some retained cache rows, so a fresh encoder run can reproduce the declared pipeline but is not guaranteed to be bitwise identical to every historical feature row.
+
+## Structural templates
+
+Use the [RCSB Protein Data Bank](https://www.rcsb.org/) legacy PDB coordinate files, saved as lowercase identifiers with a .pdb extension. The implementation reads haem Fe and the specified bound ligand in matching chains.
+
+| Enzyme used for scoring | PDB entries and ligand IDs | Mapping |
+|---|---|---|
+| CYP7B1 | [3SN5](https://www.rcsb.org/structure/3SN5) K2B | CYP7A1 T104L proxy |
+| CYP17A1 | [4NKW](https://www.rcsb.org/structure/4NKW) PLO, [4NKX](https://www.rcsb.org/structure/4NKX) STR | A105L templates |
+| CYP46A1 | [2Q9F](https://www.rcsb.org/structure/2Q9F) C3S | Cholesterol sulfate |
+| CYP11B2 and CYP11B1 | [4DVQ](https://www.rcsb.org/structure/4DVQ) 1CA | CYP11B2 with deoxycorticosterone, a proxy for CYP11B1 |
+| CYP21A2 | [4Y8W](https://www.rcsb.org/structure/4Y8W) STR, [5VBU](https://www.rcsb.org/structure/5VBU) 3QZ | Two bound steroids |
+
+The first three rows define the original set. Average distances over chains within each structure before averaging structures. Carbon numbering transfers the distances to mapped substrate carbons. The distances refer to the template ligand.
+
+## Additional human CYPs and drug examples
+
+The additional-enzyme screen used [P450Rdb](https://doi.org/10.1016/j.jare.2023.10.012) with connectivity checks against [Rhea](https://www.rhea-db.org/) and enzyme–reaction links in [UniProt](https://www.uniprot.org/). These databases share some source publications. Keep the literature extension and historical steroid comparisons separate from the nine-CYP folds.
+
+The four drug examples came from held-out development predictions, with seeds 13, 37 and 71 representing repeated fits. The reported sites were interpreted using Bloomer, Clarke and Chenery (Drug Metab. Dispos. 25, 840–844, 1997) for ropinirole, and the primary studies of [selegiline](https://doi.org/10.2133/dmpk.22.78), [galantamine](https://doi.org/10.1097/00008571-199912000-00001) and [tacrine](https://doi.org/10.1016/S0090-9556(25)06731-5). Tacrine has no scaffold-grouped development prediction. Atom indices depend on each retained structure. For [harman and norharman](https://doi.org/10.1021/tx8002565) remove the shared site C6 before comparing C3 and N2. These retrospective examples are not independent clinical evaluations.

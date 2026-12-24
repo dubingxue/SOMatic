@@ -8,3 +8,5 @@ torch==2.2.2
 
 biopython==1.83
 fair-esm==2.0.0
+
+networkx==3.4.2
