@@ -1,8 +1,8 @@
 # SOMatic
 
-**Assigning sites of metabolism to cytochrome P450 enzymes with paired atom scores**
+**Using rank-preserving pairwise learning to infer cytochrome P450 site selectivity with SOMatic**
 
-SOMatic ranks sites of metabolism and compares the site preferences of cytochrome P450 isoforms.
+SOMatic ranks sites of metabolism and compares the site preferences of cytochrome P450 isoforms. Given two candidate atoms on the same substrate, it compares the score difference between the atoms for one enzyme with the corresponding difference for the other. For CYPs represented in training, IsoPanel learns substrate propensity and CYP selectivity separately, then fits their sum to the GraftJoint ranking by isotonic regression. This preserves every rank and tie while allowing the score gaps to change. The two-enzyme holdout uses unprojected interaction and pocket scores.
 
 - [CYP models and five-fold workflow](cyp/README.md) include GraftJoint, IsoPanel for known isoforms, and ScaleHalf for one- and two-enzyme holdouts.
 - [Family-level ranking](#family-level-ranking) uses a single model for each enzyme family.
