@@ -1,8 +1,10 @@
 # SOMatic
 
-**Using rank-preserving pairwise learning to infer cytochrome P450 site selectivity with SOMatic**
+**Using rank-preserving pairwise learning to infer site selectivity in drug metabolism with SOMatic**
 
-SOMatic ranks sites of metabolism and compares the site preferences of cytochrome P450 isoforms. Given two candidate atoms on the same substrate, it compares the score difference between the atoms for one enzyme with the corresponding difference for the other. For CYPs represented in training, IsoPanel learns substrate propensity and CYP selectivity separately, then fits their sum to the GraftJoint ranking by isotonic regression. This preserves every rank and tie while allowing the score gaps to change. The two-enzyme holdout uses unprojected interaction and pocket scores.
+SOMatic ranks candidate sites of drug metabolism. We fitted separate models for cytochrome P450 enzymes (CYP), UDP-glucuronosyltransferases (UGT), flavin-containing monooxygenases (FMO) and aldehyde oxidase 1 (AOX1). The CYP model ranks all heavy atoms. For UGT, FMO and AOX1 we evaluated retrieval among the candidate sites supplied by the data source. These lists may reflect product information, which limits comparisons across families.
+
+We evaluated pairwise site assignment and transfer between enzymes within the CYP panel. For two sites on one substrate, SOMatic compares the score gap for one CYP with the corresponding gap for another. For CYPs represented in training, IsoPanel learns substrate propensity and CYP selectivity separately, then fits their sum to the GraftJoint ranking by isotonic regression. This preserves every rank and tie while allowing the score gaps to change. The two-enzyme holdout uses unprojected interaction and pocket scores.
 
 - [CYP models and five-fold workflow](cyp/README.md) include GraftJoint, IsoPanel for known isoforms, and ScaleHalf for one- and two-enzyme holdouts.
 - [Family-level ranking](#family-level-ranking) uses a single model for each enzyme family.
