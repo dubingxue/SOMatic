@@ -1,12 +1,13 @@
 # SOMatic
 
-**Rank-preserving pairwise learning of enzyme-specific regioselectivity in drug metabolism with SOMatic**
+**Rank-preserving score fusion for enzyme-specific site assignment in drug metabolism with SOMatic**
 
 SOMatic ranks candidate sites of drug metabolism. We fitted separate models for cytochrome P450 enzymes (CYP), UDP-glucuronosyltransferases (UGT), flavin-containing monooxygenases (FMO) and aldehyde oxidase 1 (AOX1). The CYP model ranks all heavy atoms. For UGT, FMO and AOX1 we evaluated retrieval among the candidate sites supplied by the data source. These lists may reflect product information, which limits comparisons across families.
 
-We evaluated pairwise site assignment and transfer between enzymes within the CYP panel. For two sites on one substrate, SOMatic compares the score gap for one CYP with the corresponding gap for another. For CYPs represented in training, IsoPanel learns substrate propensity and CYP selectivity separately, then fits their sum to the GraftJoint ranking by isotonic regression. This preserves every rank and tie while allowing the score gaps to change. The two-enzyme holdout uses unprojected interaction and pocket scores.
+We evaluated pairwise site assignment and transfer between enzymes within the CYP panel. For two sites on one substrate, SOMatic compares the score gap for one CYP with the corresponding gap for another. For CYPs represented in training, IsoPanel learns substrate propensity and CYP selectivity separately, then fits their sum to the GraftJoint ranking by isotonic regression. This preserves every rank and tie while allowing the score gaps to change. For pairs of unseen enzymes, the model combines predictions from aligned residues and binding-pocket embeddings.
 
 - [CYP models and five-fold workflow](cyp/README.md) include GraftJoint, IsoPanel for known isoforms, and ScaleHalf for one- and two-enzyme holdouts.
+- [Residue and pocket fusion](cyp/README.md#residue-and-pocket-fusion) covers agreement weighting and bilinear models trained with complete or partially observed inputs.
 - [Family-level ranking](#family-level-ranking) uses a single model for each enzyme family.
 - [Steroid templates and sequence residuals](cyp/README.md#steroid-templates-and-sequence-residuals) extend paired assignment to mapped steroid carbons.
 

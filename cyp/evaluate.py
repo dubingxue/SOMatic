@@ -18,6 +18,7 @@ from joint_cyp import spec
 from isopanel import atom, collapse, digest, ENZ, IX, E
 import isopanel as panel
 import scalehalf as transfer_model
+import score_fusion as fusion
 
 
 def contrasts(s, ann, target=()):
@@ -73,7 +74,12 @@ def purge(tr, te):
     return [t for t in tr if max(DataStructs.BulkTanimotoSimilarity(encode(t), refs)) < 0.40]
 
 
-def unseen(name, tr, te, data, src, count, drop, balance, targets):
+def unseen(name, tr, te, data, src, count, drop, balance, targets,
+           method="scalehalf", inputs="both"):
+    if method != "scalehalf" and (count != 2 or balance):
+        raise ValueError("Alternative fusion rules require a pair and standard training weights")
+    if inputs != "both" and method not in fusion.OBJECTIVES:
+        raise ValueError("Single-source inference requires a bilinear model")
     tr = purge(tr, te)
     proteins = transfer_model.load_features()
     extra = {IX["3A4"]} if drop else set()
@@ -83,15 +89,33 @@ def unseen(name, tr, te, data, src, count, drop, balance, targets):
         p = transfer_model.design(tr, data, src, set(held) | extra)
         if p["meta"]["excluded_labels"] or set(p["keep"]) & set(held):
             raise RuntimeError("Held labels reached training")
-        m = transfer_model.train(p, proteins, balance)
+        if method in fusion.OBJECTIVES:
+            m = fusion.fit(p, fusion.design(p, proteins), method)
+        else:
+            m = transfer_model.train(p, proteins, balance)
         forest = transfer_model.anchor(p) if count == 1 else None
         for t in te:
             if not set(held) <= {IX[r["en"]] for r in t["records"]}:
                 continue
             g = data[digest(t["s"])]
+            if method in fusion.OBJECTIVES:
+                z = fusion.predict(p, m, g, inputs)
+                yield from measure(name, t, src, g, method + "_" + inputs, z, held, drop)
+                continue
             raw, residues, pockets = transfer_model.predict(p, m, g, held)
             if not np.allclose(raw, residues.sum(2).T + pockets):
                 raise ArithmeticError("Component mismatch")
+            if method == "adaptive":
+                # ScaleHalf returns half of each contribution. The adaptive
+                # contrast is specific to this pair, not a global enzyme score.
+                e, f = held
+                local = 2 * (residues[:, e, :] - residues[:, f, :]).sum(axis=1)
+                pocket = 2 * (pockets[e] - pockets[f])
+                contrast = fusion.adaptive(local, pocket)
+                pair_scores = np.zeros_like(raw)
+                pair_scores[e] = contrast
+                yield from measure(name, t, src, g, "Adaptive", pair_scores, held, drop)
+                continue
             z = raw if count == 2 else transfer_model.protect(forest, g, raw)
             arm = "Balanced" if balance else "ScaleHalf"
             yield from measure(name, t, src, g, arm, z, held, drop, raw)
@@ -116,7 +140,15 @@ if __name__ == "__main__":
     cli.add_argument("--held", nargs="+", choices=ENZ)
     cli.add_argument("--drop-3a4", action="store_true")
     cli.add_argument("--balance", action="store_true")
+    cli.add_argument("--fusion", choices=["scalehalf", "adaptive", *fusion.OBJECTIVES],
+                     default="scalehalf", help="Fusion rule for a held-out pair")
+    cli.add_argument("--inputs", choices=["both", "residue", "pocket"], default="both",
+                     help="Sources available to a fitted bilinear model at inference")
     a = cli.parse_args()
+    if a.fusion != "scalehalf" and (a.mode != "pair" or a.balance):
+        cli.error("Alternative fusion rules require pair mode without --balance")
+    if a.inputs != "both" and a.fusion not in fusion.OBJECTIVES:
+        cli.error("Single-source prediction requires joint, balanced or independent fusion")
     count = dict(known=0, one=1, pair=2)[a.mode]
     targets = {IX[e] for e in a.held or []}
     if a.held and (len(a.held) != count or len(targets) != count or (a.drop_3a4 and "3A4" in a.held)):
@@ -131,7 +163,7 @@ if __name__ == "__main__":
         if {t["g"] for t in tr} & {t["g"] for t in te}:
             raise ValueError("Scaffold overlap")
         if count:
-            rows.extend(unseen(name, tr, te, data, src, count, a.drop_3a4, a.balance, targets))
+            rows.extend(unseen(name, tr, te, data, src, count, a.drop_3a4, a.balance, targets, a.fusion, a.inputs))
         else:
             rows.extend(known(name, tr, te, data, src))
         print(name, len(rows), "cumulative observations", flush=True)
@@ -139,6 +171,8 @@ if __name__ == "__main__":
         cli.exit(0, "No eligible site pairs in the requested fold(s).\n")
     stem = "_".join([a.mode, a.fold or "cv"] + sorted(a.held or []))
     stem += ("_no3" if a.drop_3a4 else "") + ("_balanced" if a.balance else "")
+    if a.fusion != "scalehalf":
+        stem += "_" + a.fusion + "_" + a.inputs
     Path("results").mkdir(exist_ok=True)
     with (Path("results") / (stem + ".csv")).open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))

@@ -44,6 +44,24 @@ For a small run or a sensitivity analysis use, for example,
 
 The last option redistributes training weight among non-CYP3A4 pairs. Both modes accept --drop-3a4. Compare deletion effects on the same non-CYP3A4 test pairs. A single fold can have no eligible cases for a given pair.
 
+## Residue and pocket fusion
+
+Run these models after preparing the public folds, atom features and protein representations above. The pair mode fits each model after excluding both target enzymes. ScaleHalf remains the default.
+
+    fit-env/bin/python evaluate.py pair --fold public4 --held 1A2 2D6 --fusion adaptive
+    fit-env/bin/python evaluate.py pair --fold public4 --held 1A2 2D6 --fusion joint
+    fit-env/bin/python evaluate.py pair --fold public4 --held 1A2 2D6 --fusion balanced --inputs residue
+    fit-env/bin/python evaluate.py pair --fold public4 --held 1A2 2D6 --fusion independent
+
+Omit both `--fold` and `--held` to run all pairs in all five folds. [score_fusion.py](score_fusion.py) implements four alternatives.
+
+- `adaptive` uses the positive part of the cosine between centred residue and pocket score differences over all atom classes. The pocket weight is q/(1 + q), where q is this nonnegative agreement. A constant profile gives the residue branch full weight.
+- `joint` fits the concatenated residue and pocket features using the loss on complete inputs.
+- `balanced` assigns equal weight to the complete, residue-only and pocket-only losses.
+- `independent` assigns equal weight to the two single-source losses.
+
+For the three bilinear models, `--inputs` selects `both` (default), `residue` or `pocket` at prediction time. The coefficients stay fixed when a source is omitted. The existing `--balance` flag changes the training weights of enzyme pairs in ScaleHalf. It is separate from `--fusion balanced`, which weights input patterns.
+
 ## Reading the outputs
 
 Each command writes a local CSV to results/. Rows identify the split, hashed substrate and scaffold, method, held enzyme set, annotation tier, number of comparisons, accuracy and logistic loss. No records are uploaded. Within each substrate, the scorer averages over exclusive site pairs and then over eligible enzyme pairs. Ties receive half credit. Known and dual holdouts give equal weight to substrates, single holdouts give equal weight to target enzymes. In a single holdout accuracy uses projected scores and loss uses the raw margin. The all tier takes the union before computing exclusivity, so some primary comparisons disappear.
